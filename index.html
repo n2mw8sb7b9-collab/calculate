@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>전기전자 전력 종합 계산기</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#f8f7f4;--surface:#ffffff;--surface2:#f1efe8;--border:rgba(0,0,0,0.1);
+    --text:#1a1a18;--text2:#5f5e5a;--text3:#888780;
+    --blue:#185FA5;--green:#3B6D11;--red:#E24B4A;--amber:#BA7517;--purple:#534AB7;--pink:#993556;
+    --radius:10px;--radius-sm:6px;
+  }
+  @media(prefers-color-scheme:dark){
+    :root{
+      --bg:#1c1c1a;--surface:#242422;--surface2:#2c2c2a;--border:rgba(255,255,255,0.1);
+      --text:#e8e6e0;--text2:#b4b2a9;--text3:#888780;
+      --blue:#85B7EB;--green:#97C459;--red:#F09595;--amber:#FAC775;--purple:#AFA9EC;--pink:#ED93B1;
+    }
+  }
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;line-height:1.5}
+  header{background:var(--surface);border-bottom:0.5px solid var(--border);padding:1rem 1.5rem;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:10}
+  .logo{width:36px;height:36px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .logo svg{width:20px;height:20px;fill:white}
+  header h1{font-size:16px;font-weight:600;color:var(--text)}
+  header p{font-size:12px;color:var(--text3)}
+  .main{max-width:860px;margin:0 auto;padding:1.5rem 1rem 4rem}
+  .tabs{display:flex;gap:2px;flex-wrap:wrap;margin-bottom:1.25rem;background:var(--surface2);padding:4px;border-radius:var(--radius);border:0.5px solid var(--border)}
+  .tab{padding:7px 14px;font-size:13px;color:var(--text2);cursor:pointer;border:none;background:none;border-radius:var(--radius-sm);transition:all .15s;white-space:nowrap;font-weight:400}
+  .tab:hover{color:var(--text);background:var(--surface)}
+  .tab.active{color:var(--text);background:var(--surface);font-weight:500;box-shadow:0 1px 3px rgba(0,0,0,0.08)}
+  .panel{display:none}.panel.active{display:block}
+  .card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:1.25rem;margin-bottom:1rem}
+  .sec-title{font-size:12px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:1rem}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  @media(max-width:520px){.grid2,.grid3{grid-template-columns:1fr 1fr}}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field label{font-size:11px;color:var(--text3);font-weight:500}
+  .field input,.field select{font-size:14px;padding:8px 10px;border:0.5px solid var(--border);border-radius:var(--radius-sm);background:var(--surface2);color:var(--text);width:100%;transition:border-color .15s}
+  .field input:focus,.field select:focus{outline:none;border-color:var(--blue)}
+  .btn{width:100%;padding:10px;font-size:13px;font-weight:500;border:0.5px solid var(--border);border-radius:var(--radius-sm);background:var(--blue);color:#fff;cursor:pointer;transition:opacity .15s;margin-top:4px}
+  .btn:hover{opacity:.88}
+  .result-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:1rem}
+  .metric{background:var(--surface2);border-radius:var(--radius-sm);padding:.75rem 1rem}
+  .metric .lbl{font-size:11px;color:var(--text3);margin-bottom:3px}
+  .metric .val{font-size:17px;font-weight:600;color:var(--text)}
+  .metric .unit{font-size:10px;color:var(--text3);margin-top:1px}
+  .divider{height:0.5px;background:var(--border);margin:1.25rem 0}
+  canvas{width:100%!important;display:block;border-radius:var(--radius-sm)}
+  .formula-box{background:var(--surface2);border-radius:var(--radius-sm);padding:.75rem 1rem;font-size:12px;color:var(--text2);margin-top:.75rem;line-height:1.9;border-left:2px solid var(--blue)}
+  .badge{display:inline-block;font-size:11px;padding:3px 10px;border-radius:999px;font-weight:500}
+  .badge-ok{background:#eaf3de;color:#3B6D11}.badge-warn{background:#faeeda;color:#854F0B}.badge-err{background:#fcebeb;color:#A32D2D}
+  @media(prefers-color-scheme:dark){.badge-ok{background:#27500A;color:#C0DD97}.badge-warn{background:#633806;color:#FAC775}.badge-err{background:#791F1F;color:#F7C1C1}}
+  .err{font-size:12px;color:var(--red);margin-top:6px;min-height:16px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+  </div>
+  <div>
+    <h1>전기전자 전력 종합 계산기</h1>
+    <p>AI 코딩 활용 전기전자 응용 프로그램 · 전력/에너지 시스템 분석 도구</p>
+  </div>
+</header>
+
+<div class="main">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('ohm')">⚡ 옴의 법칙</button>
+    <button class="tab" onclick="switchTab('ac')">〜 교류 전력</button>
+    <button class="tab" onclick="switchTab('rl')">🔁 RL/RC 임피던스</button>
+    <button class="tab" onclick="switchTab('eff')">📊 전력 효율</button>
+    <button class="tab" onclick="switchTab('motor')">⚙️ 전동기 출력</button>
+  </div>
+
+  <!-- 옴의 법칙 -->
+  <div id="tab-ohm" class="panel active">
+    <div class="card">
+      <p class="sec-title">알고 있는 값 두 개를 입력 (나머지 비워두기)</p>
+      <div class="grid2" style="gap:10px">
+        <div class="field"><label>전압 V (Volt)</label><input type="number" id="o-v" placeholder="예: 220" step="any"></div>
+        <div class="field"><label>전류 I (Ampere)</label><input type="number" id="o-i" placeholder="예: 5" step="any"></div>
+        <div class="field"><label>저항 R (Ohm Ω)</label><input type="number" id="o-r" placeholder="예: 44" step="any"></div>
+        <div class="field"><label>전력 P (Watt)</label><input type="number" id="o-p" placeholder="예: 1100" step="any"></div>
+      </div>
+      <div class="err" id="o-err"></div>
+      <div style="margin-top:10px"><button class="btn" onclick="calcOhm()">계산하기</button></div>
+      <div class="result-grid" id="o-res" style="display:none">
+        <div class="metric"><div class="lbl">전압 V</div><div class="val" id="r-v">—</div><div class="unit">V (Volt)</div></div>
+        <div class="metric"><div class="lbl">전류 I</div><div class="val" id="r-i">—</div><div class="unit">A (Ampere)</div></div>
+        <div class="metric"><div class="lbl">저항 R</div><div class="val" id="r-r">—</div><div class="unit">Ω (Ohm)</div></div>
+        <div class="metric"><div class="lbl">전력 P</div><div class="val" id="r-p">—</div><div class="unit">W (Watt)</div></div>
+      </div>
+      <div class="formula-box">
+        <strong>V = IR</strong> &nbsp;|&nbsp; <strong>P = VI = I²R = V²/R</strong><br>
+        I = V/R = √(P/R) &nbsp;|&nbsp; R = V/I = V²/P &nbsp;|&nbsp; V = √(PR)
+      </div>
+    </div>
+  </div>
+
+  <!-- 교류 전력 -->
+  <div id="tab-ac" class="panel">
+    <div class="card">
+      <p class="sec-title">단상 / 3상 교류 전력 계산</p>
+      <div class="grid3" style="gap:10px;margin-bottom:10px">
+        <div class="field"><label>전원 종류</label><select id="ac-phase" onchange="updateACLabel()"><option value="1">단상 (1Φ)</option><option value="3">3상 (3Φ)</option></select></div>
+        <div class="field"><label>전압 V (V)</label><input type="number" id="ac-v" value="220" step="any"></div>
+        <div class="field"><label>전류 I (A)</label><input type="number" id="ac-i" value="10" step="any"></div>
+        <div class="field"><label>역률 cos θ</label><input type="number" id="ac-pf" value="0.85" min="0" max="1" step="0.01" oninput="syncAngle()"></div>
+        <div class="field"><label id="ac-angle-lbl">위상각 θ (°)</label><input type="number" id="ac-angle" value="31.8" step="any" oninput="syncPF()"></div>
+      </div>
+      <button class="btn" onclick="calcAC()">계산하기</button>
+      <div class="result-grid">
+        <div class="metric"><div class="lbl">유효전력 P</div><div class="val" id="ac-P">—</div><div class="unit">W / kW</div></div>
+        <div class="metric"><div class="lbl">무효전력 Q</div><div class="val" id="ac-Q">—</div><div class="unit">VAR</div></div>
+        <div class="metric"><div class="lbl">피상전력 S</div><div class="val" id="ac-S">—</div><div class="unit">VA</div></div>
+        <div class="metric"><div class="lbl">역률 cos θ</div><div class="val" id="ac-PF">—</div><div class="unit"></div></div>
+      </div>
+      <div class="divider"></div>
+      <p class="sec-title">전력 삼각형 · 페이저 다이어그램</p>
+      <canvas id="phasor-canvas" height="220"></canvas>
+      <div class="formula-box">
+        단상: <strong>P = VI·cosθ</strong>, Q = VI·sinθ, S = VI<br>
+        3상: <strong>P = √3·VL·IL·cosθ</strong>, Q = √3·VL·IL·sinθ, S = √3·VL·IL<br>
+        S² = P² + Q² &nbsp;|&nbsp; θ = arccos(PF)
+      </div>
+    </div>
+  </div>
+
+  <!-- RL/RC 임피던스 -->
+  <div id="tab-rl" class="panel">
+    <div class="card">
+      <p class="sec-title">RL / RC / RLC 직렬 회로 임피던스</p>
+      <div class="grid3" style="gap:10px;margin-bottom:10px">
+        <div class="field"><label>회로 종류</label><select id="rl-type"><option value="RL">RL 직렬</option><option value="RC">RC 직렬</option><option value="RLC">RLC 직렬</option></select></div>
+        <div class="field"><label>주파수 f (Hz)</label><input type="number" id="rl-f" value="60" step="any"></div>
+        <div class="field"><label>저항 R (Ω)</label><input type="number" id="rl-r" value="100" step="any"></div>
+        <div class="field"><label>인덕턴스 L (mH)</label><input type="number" id="rl-l" value="50" step="any"></div>
+        <div class="field"><label>커패시턴스 C (μF)</label><input type="number" id="rl-c" value="100" step="any"></div>
+        <div class="field"><label>전원전압 Vs (V)</label><input type="number" id="rl-vs" value="220" step="any"></div>
+      </div>
+      <button class="btn" onclick="calcRL()">계산하기</button>
+      <div class="result-grid" style="margin-top:1rem">
+        <div class="metric"><div class="lbl">임피던스 |Z|</div><div class="val" id="rl-Z">—</div><div class="unit">Ω</div></div>
+        <div class="metric"><div class="lbl">위상각 θ</div><div class="val" id="rl-TH">—</div><div class="unit">°</div></div>
+        <div class="metric"><div class="lbl">전류 I</div><div class="val" id="rl-I">—</div><div class="unit">A</div></div>
+        <div class="metric"><div class="lbl">유도성 리액턴스 XL</div><div class="val" id="rl-XL">—</div><div class="unit">Ω</div></div>
+        <div class="metric"><div class="lbl">용량성 리액턴스 XC</div><div class="val" id="rl-XC">—</div><div class="unit">Ω</div></div>
+        <div class="metric"><div class="lbl">공진주파수 f₀</div><div class="val" id="rl-FR">—</div><div class="unit">Hz</div></div>
+      </div>
+      <div class="divider"></div>
+      <canvas id="rl-canvas" height="200"></canvas>
+      <div class="formula-box">
+        <strong>XL = 2πfL</strong> &nbsp;|&nbsp; <strong>XC = 1/(2πfC)</strong><br>
+        Z = √(R² + (XL−XC)²) &nbsp;|&nbsp; θ = arctan((XL−XC)/R)<br>
+        공진: <strong>f₀ = 1/(2π√LC)</strong> → XL = XC, Z = R (최소)
+      </div>
+    </div>
+  </div>
+
+  <!-- 전력 효율 -->
+  <div id="tab-eff" class="panel">
+    <div class="card">
+      <p class="sec-title">전력 손실 및 변환 효율</p>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="grid2" style="gap:10px">
+          <div class="field"><label>입력 전력 Pin (W)</label><input type="number" id="ef-in" value="1000" step="any"></div>
+          <div class="field"><label>출력 전력 Pout (W)</label><input type="number" id="ef-out" value="850" step="any"></div>
+        </div>
+        <div class="grid2" style="gap:10px">
+          <div class="field"><label>도선 저항 R (Ω)</label><input type="number" id="ef-r" value="0.5" step="any"></div>
+          <div class="field"><label>전송 전류 I (A)</label><input type="number" id="ef-i" value="10" step="any"></div>
+        </div>
+        <button class="btn" onclick="calcEff()">계산하기</button>
+      </div>
+      <div class="result-grid" style="margin-top:1rem">
+        <div class="metric"><div class="lbl">효율 η</div><div class="val" id="ef-eta">—</div><div class="unit">%</div></div>
+        <div class="metric"><div class="lbl">손실 전력 ΔP</div><div class="val" id="ef-loss">—</div><div class="unit">W</div></div>
+        <div class="metric"><div class="lbl">도선 손실 I²R</div><div class="val" id="ef-i2r">—</div><div class="unit">W</div></div>
+        <div class="metric"><div class="lbl">손실률</div><div class="val" id="ef-lossrat">—</div><div class="unit">%</div></div>
+      </div>
+      <div class="divider"></div>
+      <canvas id="eff-canvas" height="140"></canvas>
+      <div class="formula-box">
+        <strong>η = (Pout / Pin) × 100%</strong> &nbsp;|&nbsp; ΔP = Pin − Pout<br>
+        도선 손실 = I²R &nbsp;|&nbsp; 손실률 = (ΔP / Pin) × 100%
+      </div>
+    </div>
+  </div>
+
+  <!-- 전동기 출력 -->
+  <div id="tab-motor" class="panel">
+    <div class="card">
+      <p class="sec-title">3상 유도전동기 출력 계산</p>
+      <div class="grid3" style="gap:10px;margin-bottom:10px">
+        <div class="field"><label>선간전압 VL (V)</label><input type="number" id="m-vl" value="380" step="any"></div>
+        <div class="field"><label>선전류 IL (A)</label><input type="number" id="m-il" value="20" step="any"></div>
+        <div class="field"><label>역률 cos θ</label><input type="number" id="m-pf" value="0.85" min="0" max="1" step="0.01"></div>
+        <div class="field"><label>효율 η (%)</label><input type="number" id="m-eta" value="90" min="0" max="100" step="any"></div>
+        <div class="field"><label>슬립 s (%)</label><input type="number" id="m-slip" value="3" min="0" max="20" step="any"></div>
+        <div class="field"><label>극수 p</label><input type="number" id="m-poles" value="4" min="2" step="2"></div>
+      </div>
+      <button class="btn" onclick="calcMotor()">계산하기</button>
+      <div class="result-grid" style="margin-top:1rem">
+        <div class="metric"><div class="lbl">입력전력 Pin</div><div class="val" id="m-Pin">—</div><div class="unit">kW</div></div>
+        <div class="metric"><div class="lbl">출력전력 Pout</div><div class="val" id="m-Pout">—</div><div class="unit">kW / HP</div></div>
+        <div class="metric"><div class="lbl">동기속도 ns</div><div class="val" id="m-ns">—</div><div class="unit">rpm</div></div>
+        <div class="metric"><div class="lbl">회전속도 nr</div><div class="val" id="m-nr">—</div><div class="unit">rpm</div></div>
+        <div class="metric"><div class="lbl">토크 T</div><div class="val" id="m-T">—</div><div class="unit">N·m</div></div>
+        <div class="metric"><div class="lbl">역률 평가</div><div class="val" id="m-pf-badge">—</div><div class="unit"></div></div>
+      </div>
+      <div class="formula-box">
+        <strong>Pin = √3·VL·IL·cosθ</strong> &nbsp;|&nbsp; Pout = Pin·η<br>
+        동기속도: <strong>ns = 120f / p</strong> (rpm) &nbsp;|&nbsp; 회전속도: nr = ns(1−s)<br>
+        토크: <strong>T = Pout / ωr</strong> &nbsp; (ωr = 2π·nr / 60)
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  const tabs=['ohm','ac','rl','eff','motor'];
+  document.querySelectorAll('.tab')[tabs.indexOf(name)].classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+  if(name==='ac')setTimeout(calcAC,60);
+  if(name==='rl')setTimeout(calcRL,60);
+  if(name==='eff')setTimeout(calcEff,60);
+}
+
+function fmt(n,d=2){if(!isFinite(n)||isNaN(n))return '—';if(Math.abs(n)>=1e6)return (n/1e6).toFixed(d)+'M';if(Math.abs(n)>=10000)return (n/1000).toFixed(d)+'k';return n.toFixed(d);}
+
+/* ── Ohm ── */
+function calcOhm(){
+  const err=document.getElementById('o-err');err.textContent='';
+  let v=parseFloat(document.getElementById('o-v').value)||null;
+  let i=parseFloat(document.getElementById('o-i').value)||null;
+  let r=parseFloat(document.getElementById('o-r').value)||null;
+  let p=parseFloat(document.getElementById('o-p').value)||null;
+  if([v,i,r,p].filter(x=>x!=null).length<2){err.textContent='최소 두 값을 입력하세요.';return;}
+  if(v&&i){r=v/i;p=v*i;}
+  else if(v&&r){i=v/r;p=v*v/r;}
+  else if(v&&p){i=p/v;r=v*v/p;}
+  else if(i&&r){v=i*r;p=i*i*r;}
+  else if(i&&p){v=p/i;r=p/(i*i);}
+  else if(r&&p){i=Math.sqrt(p/r);v=Math.sqrt(p*r);}
+  document.getElementById('r-v').textContent=fmt(v);
+  document.getElementById('r-i').textContent=fmt(i,3);
+  document.getElementById('r-r').textContent=fmt(r,2);
+  document.getElementById('r-p').textContent=fmt(p);
+  document.getElementById('o-res').style.display='grid';
+}
+
+/* ── AC Power ── */
+function updateACLabel(){document.getElementById('ac-angle-lbl').textContent=document.getElementById('ac-phase').value==='3'?'위상각 θ (°) — 선간전압 기준':'위상각 θ (°)';}
+function syncAngle(){const pf=parseFloat(document.getElementById('ac-pf').value);if(pf>0&&pf<=1)document.getElementById('ac-angle').value=(Math.acos(pf)*180/Math.PI).toFixed(1);}
+function syncPF(){const a=parseFloat(document.getElementById('ac-angle').value);if(isFinite(a))document.getElementById('ac-pf').value=Math.cos(a*Math.PI/180).toFixed(3);}
+function calcAC(){
+  const ph=parseInt(document.getElementById('ac-phase').value);
+  const V=parseFloat(document.getElementById('ac-v').value)||0;
+  const I=parseFloat(document.getElementById('ac-i').value)||0;
+  let pf=parseFloat(document.getElementById('ac-pf').value);
+  if(isNaN(pf)||pf<=0||pf>1){const a=parseFloat(document.getElementById('ac-angle').value)||0;pf=Math.cos(a*Math.PI/180);document.getElementById('ac-pf').value=pf.toFixed(3);}
+  else{document.getElementById('ac-angle').value=(Math.acos(pf)*180/Math.PI).toFixed(1);}
+  const mult=(ph===3)?Math.sqrt(3):1;
+  const S=mult*V*I,P=S*pf,Q=S*Math.sin(Math.acos(pf));
+  document.getElementById('ac-P').textContent=fmt(P)+' / '+fmt(P/1000);
+  document.getElementById('ac-Q').textContent=fmt(Q);
+  document.getElementById('ac-S').textContent=fmt(S);
+  document.getElementById('ac-PF').textContent=pf.toFixed(3);
+  drawPhasor(P,Q,S,pf);
+}
+function drawPhasor(P,Q,S,pf){
+  const canvas=document.getElementById('phasor-canvas');
+  const dpr=window.devicePixelRatio||1;
+  const W=canvas.parentElement.clientWidth||500;const H=220;
+  canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.width=W+'px';canvas.style.height=H+'px';
+  const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);
+  const dk=matchMedia('(prefers-color-scheme:dark)').matches;
+  const t1=dk?'#e8e6e0':'#1a1a18',t2=dk?'#888780':'#888780',bd=dk?'rgba(255,255,255,0.08)':'rgba(0,0,0,0.06)';
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle=bd;ctx.beginPath();ctx.roundRect(0,0,W,H,8);ctx.fill();
+  const ox=W*0.14,oy=H*0.75,sc=Math.min((W*0.6)/Math.max(S,1),(H*0.6)/Math.max(Q,1),0.14);
+  const Px=P*sc,Qy=Q*sc;
+  function arrow(x1,y1,x2,y2,color,lbl){
+    ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.stroke();
+    const a=Math.atan2(y2-y1,x2-x1);
+    ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-9*Math.cos(a-0.4),y2-9*Math.sin(a-0.4));ctx.lineTo(x2-9*Math.cos(a+0.4),y2-9*Math.sin(a+0.4));
+    ctx.closePath();ctx.fillStyle=color;ctx.fill();
+    if(lbl){ctx.fillStyle=color;ctx.font='500 11px -apple-system,sans-serif';ctx.fillText(lbl,(x1+x2)/2+8,(y1+y2)/2);}
+  }
+  arrow(ox,oy,ox+Px,oy,'#185FA5','P '+fmt(P)+'W');
+  arrow(ox+Px,oy,ox+Px,oy-Qy,'#993556','Q '+fmt(Q)+'VAR');
+  arrow(ox,oy,ox+Px,oy-Qy,'#3B6D11','S '+fmt(S)+'VA');
+  ctx.beginPath();ctx.arc(ox,oy,28,Math.atan2(-Qy,Px),0,true);ctx.strokeStyle=t2;ctx.lineWidth=0.5;ctx.stroke();
+  ctx.fillStyle=t2;ctx.font='11px -apple-system,sans-serif';ctx.fillText('θ',ox+20,oy-7);
+  const lg=[['#185FA5','P (유효전력) = '+fmt(P)+'W'],['#993556','Q (무효전력) = '+fmt(Q)+'VAR'],['#3B6D11','S (피상전력) = '+fmt(S)+'VA']];
+  lg.forEach((d,i)=>{ctx.fillStyle=d[0];ctx.fillRect(W-195,12+i*20,10,10);ctx.fillStyle=t1;ctx.font='11px -apple-system,sans-serif';ctx.fillText(d[1],W-181,21+i*20);});
+  const bx=ox,by=oy+18,bw=Px,bfull=Math.max(Px,1)*S/Math.max(P,1);
+  ctx.fillStyle=bd;ctx.fillRect(bx,by,Math.min(bfull,W-ox-10),8);
+  ctx.fillStyle='#185FA5';ctx.fillRect(bx,by,bw,8);
+  ctx.fillStyle=t2;ctx.font='11px -apple-system,sans-serif';ctx.fillText('역률 cos θ = '+pf.toFixed(3),bx,by+20);
+}
+
+/* ── RL/RC ── */
+function calcRL(){
+  const type=document.getElementById('rl-type').value;
+  const f=parseFloat(document.getElementById('rl-f').value)||60;
+  const R=parseFloat(document.getElementById('rl-r').value)||0;
+  const L=parseFloat(document.getElementById('rl-l').value)||0;
+  const C=parseFloat(document.getElementById('rl-c').value)||1;
+  const Vs=parseFloat(document.getElementById('rl-vs').value)||220;
+  const XL=(type==='RC')?0:2*Math.PI*f*(L/1000);
+  const XC=(type==='RL')?0:1/(2*Math.PI*f*(C/1e6));
+  const Xnet=XL-XC,Z=Math.sqrt(R*R+Xnet*Xnet);
+  const theta=Math.atan2(Xnet,R)*180/Math.PI,I=Vs/Z;
+  let f0=NaN;if(L>0&&C>0)f0=1/(2*Math.PI*Math.sqrt((L/1000)*(C/1e6)));
+  document.getElementById('rl-Z').textContent=fmt(Z,2);
+  document.getElementById('rl-TH').textContent=fmt(theta,1);
+  document.getElementById('rl-I').textContent=fmt(I,3);
+  document.getElementById('rl-XL').textContent=XL>0?fmt(XL,2):'—';
+  document.getElementById('rl-XC').textContent=XC>0?fmt(XC,2):'—';
+  document.getElementById('rl-FR').textContent=isFinite(f0)?fmt(f0,1):'—';
+  drawRLPhasor(R,XL,XC,Z,theta,Vs,I);
+}
+function drawRLPhasor(R,XL,XC,Z,theta,Vs,I){
+  const canvas=document.getElementById('rl-canvas');
+  const dpr=window.devicePixelRatio||1;
+  const W=canvas.parentElement.clientWidth||500;const H=200;
+  canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.width=W+'px';canvas.style.height=H+'px';
+  const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);
+  const dk=matchMedia('(prefers-color-scheme:dark)').matches;
+  const t1=dk?'#e8e6e0':'#1a1a18',t2=dk?'#888780':'#888780',bd=dk?'rgba(255,255,255,0.08)':'rgba(0,0,0,0.06)';
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle=bd;ctx.beginPath();ctx.roundRect(0,0,W,H,8);ctx.fill();
+  const ox=W*0.18,oy=H*0.58,ml=Math.min(W*0.52,H*0.65),sc=ml/Math.max(Z,1);
+  const Rx=R*sc,XLy=(XL-XC)*sc;
+  function arr(x1,y1,x2,y2,color,lbl){
+    ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.stroke();
+    const a=Math.atan2(y2-y1,x2-x1);
+    ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-8*Math.cos(a-0.4),y2-8*Math.sin(a-0.4));ctx.lineTo(x2-8*Math.cos(a+0.4),y2-8*Math.sin(a+0.4));
+    ctx.closePath();ctx.fillStyle=color;ctx.fill();
+    if(lbl){ctx.fillStyle=color;ctx.font='500 11px -apple-system,sans-serif';ctx.fillText(lbl,(x1+x2)/2+6,(y1+y2)/2-4);}
+  }
+  arr(ox,oy,ox+Rx,oy,'#185FA5','VR='+fmt(I*R,1)+'V');
+  arr(ox+Rx,oy,ox+Rx,oy-XLy,(XLy>0?'#993556':'#3B6D11'),(XLy>0?'VXL=':'VXC=')+fmt(Math.abs(I*(XL-XC)),1)+'V');
+  arr(ox,oy,ox+Rx,oy-XLy,'#444441','Vs='+fmt(Vs,1)+'V');
+  ctx.fillStyle=t2;ctx.font='11px -apple-system,sans-serif';ctx.fillText('θ = '+fmt(theta,1)+'°',ox+10,oy-10);
+  const lg=[['#185FA5','VR (저항 전압)'],['#993556','VXL−VXC (리액턴스 전압)'],['#444441','Vs (전원전압)']];
+  lg.forEach((d,i)=>{ctx.fillStyle=d[0];ctx.fillRect(W-175,10+i*18,8,8);ctx.fillStyle=t1;ctx.font='10px -apple-system,sans-serif';ctx.fillText(d[1],W-163,18+i*18);});
+}
+
+/* ── Efficiency ── */
+function calcEff(){
+  const Pin=parseFloat(document.getElementById('ef-in').value)||1;
+  const Pout=parseFloat(document.getElementById('ef-out').value)||0;
+  const Rc=parseFloat(document.getElementById('ef-r').value)||0;
+  const Ic=parseFloat(document.getElementById('ef-i').value)||0;
+  const eta=(Pout/Pin)*100,loss=Pin-Pout,i2r=Ic*Ic*Rc,lossrat=(loss/Pin)*100;
+  document.getElementById('ef-eta').textContent=fmt(eta,1);
+  document.getElementById('ef-loss').textContent=fmt(loss,1);
+  document.getElementById('ef-i2r').textContent=fmt(i2r,1);
+  document.getElementById('ef-lossrat').textContent=fmt(lossrat,1);
+  drawEffBar(Pin,Pout,loss,i2r,eta);
+}
+function drawEffBar(Pin,Pout,loss,i2r,eta){
+  const canvas=document.getElementById('eff-canvas');
+  const dpr=window.devicePixelRatio||1;
+  const W=canvas.parentElement.clientWidth||500;const H=140;
+  canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.width=W+'px';canvas.style.height=H+'px';
+  const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);
+  const dk=matchMedia('(prefers-color-scheme:dark)').matches;
+  const t1=dk?'#e8e6e0':'#1a1a18',bd=dk?'rgba(255,255,255,0.08)':'rgba(0,0,0,0.06)';
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle=bd;ctx.beginPath();ctx.roundRect(0,0,W,H,8);ctx.fill();
+  const bx=14,by=36,bw=W-28,bh=36;
+  ctx.fillStyle=dk?'rgba(255,255,255,0.07)':'rgba(0,0,0,0.05)';ctx.beginPath();ctx.roundRect(bx,by,bw,bh,6);ctx.fill();
+  const ow=bw*(Pout/Pin);
+  ctx.fillStyle='#3B6D11';ctx.beginPath();ctx.roundRect(bx,by,ow,bh,6);ctx.fill();
+  const iw=bw*(Math.min(i2r,loss)/Pin);
+  ctx.fillStyle='#E24B4A';ctx.fillRect(bx+ow,by,iw,bh);
+  ctx.fillStyle='#BA7517';ctx.fillRect(bx+ow+iw,by,bw-ow-iw,bh);
+  ctx.font='500 12px -apple-system,sans-serif';ctx.fillStyle='#fff';
+  if(ow>60)ctx.fillText('출력 '+fmt(Pout)+'W',bx+8,by+22);
+  if(bw-ow>80)ctx.fillText('손실 '+fmt(loss,1)+'W',bx+ow+8,by+22);
+  ctx.fillStyle=t1;ctx.font='500 13px -apple-system,sans-serif';
+  ctx.fillText('효율 η = '+fmt(eta,1)+'%  (입력 '+fmt(Pin)+'W → 출력 '+fmt(Pout)+'W)',bx,by-10);
+  const lg=[['#3B6D11','출력 전력'],['#E24B4A','도선 손실 I²R'],['#BA7517','기타 손실']];
+  lg.forEach((d,i)=>{ctx.fillStyle=d[0];ctx.fillRect(bx+i*148,by+52,9,9);ctx.fillStyle=t1;ctx.font='11px -apple-system,sans-serif';ctx.fillText(d[1],bx+i*148+13,by+60);});
+}
+
+/* ── Motor ── */
+function calcMotor(){
+  const VL=parseFloat(document.getElementById('m-vl').value)||380;
+  const IL=parseFloat(document.getElementById('m-il').value)||20;
+  const PF=parseFloat(document.getElementById('m-pf').value)||0.85;
+  const eta=parseFloat(document.getElementById('m-eta').value)||90;
+  const slip=(parseFloat(document.getElementById('m-slip').value)||3)/100;
+  const poles=parseFloat(document.getElementById('m-poles').value)||4;
+  const Pin=Math.sqrt(3)*VL*IL*PF,Pout=Pin*(eta/100);
+  const ns=120*60/poles,nr=ns*(1-slip),wr=2*Math.PI*nr/60,T=Pout/wr;
+  document.getElementById('m-Pin').textContent=fmt(Pin/1000,2);
+  document.getElementById('m-Pout').textContent=fmt(Pout/1000,2)+' / '+fmt(Pout/746,2);
+  document.getElementById('m-ns').textContent=Math.round(ns)+'';
+  document.getElementById('m-nr').textContent=Math.round(nr)+'';
+  document.getElementById('m-T').textContent=fmt(T,1);
+  const el=document.getElementById('m-pf-badge');
+  if(PF>=0.9)el.innerHTML='<span class="badge badge-ok">우수 (≥ 0.9)</span>';
+  else if(PF>=0.8)el.innerHTML='<span class="badge badge-warn">보통 (0.8 ~ 0.9)</span>';
+  else el.innerHTML='<span class="badge badge-err">불량 (< 0.8)</span>';
+}
+
+// Init
+calcOhm();setTimeout(()=>{calcAC();calcRL();calcEff();calcMotor();},100);
+window.addEventListener('resize',()=>{
+  const active=document.querySelector('.panel.active');
+  if(!active)return;
+  const id=active.id;
+  if(id==='tab-ac')calcAC();
+  if(id==='tab-rl')calcRL();
+  if(id==='tab-eff')calcEff();
+});
+</script>
+</body>
+</html>
